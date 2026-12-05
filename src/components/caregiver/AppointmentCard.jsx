@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CalendarDays, Check, Clock, MapPin, Plus, Trash2, Car } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { todayKey } from "@/lib/useClientData";
+import { queueWrite } from "@/lib/offline";
+import { useConnection } from "@/lib/useConnection";
 
 const KIND_LABEL = { medical: "Medical", dental: "Dental", lab: "Lab", therapy: "Therapy", other: "Other" };
 
@@ -30,14 +32,37 @@ function longDate(date) {
 
 export default function AppointmentCard({ appointment, onSaved, onRemoved }) {
   const [newItem, setNewItem] = useState("");
+  const [queued, setQueued] = useState(false);
+  const { offline } = useConnection();
   const prep = appointment.prep || [];
   const ready = prep.filter((item) => item.done).length;
   const days = daysUntil(appointment.date);
   const soon = days !== null && days >= 0 && days <= 1;
 
+  const holdLocally = (patch) => {
+    onSaved({ ...appointment, ...patch });
+    queueWrite({
+      clientKey: `appointment:${appointment.id}`,
+      entity: "Appointment",
+      method: "update",
+      recordId: appointment.id,
+      data: patch,
+    });
+    setQueued(true);
+  };
+
   const save = async (patch) => {
-    const saved = await base44.entities.Appointment.update(appointment.id, patch);
-    onSaved(saved);
+    if (offline) {
+      holdLocally(patch);
+      return;
+    }
+    try {
+      const saved = await base44.entities.Appointment.update(appointment.id, patch);
+      onSaved(saved);
+      setQueued(false);
+    } catch {
+      holdLocally(patch);
+    }
   };
 
   const toggleItem = (index) => {
@@ -55,8 +80,26 @@ export default function AppointmentCard({ appointment, onSaved, onRemoved }) {
   };
 
   const remove = async () => {
-    await base44.entities.Appointment.delete(appointment.id);
     onRemoved(appointment.id);
+    if (offline) {
+      queueWrite({
+        clientKey: `appointment:${appointment.id}:delete`,
+        entity: "Appointment",
+        method: "delete",
+        recordId: appointment.id,
+      });
+      return;
+    }
+    try {
+      await base44.entities.Appointment.delete(appointment.id);
+    } catch {
+      queueWrite({
+        clientKey: `appointment:${appointment.id}:delete`,
+        entity: "Appointment",
+        method: "delete",
+        recordId: appointment.id,
+      });
+    }
   };
 
   return (
@@ -167,6 +210,11 @@ export default function AppointmentCard({ appointment, onSaved, onRemoved }) {
       </div>
 
       {appointment.notes ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{appointment.notes}</p> : null}
+      {queued ? (
+        <p className="mt-2 text-xs font-medium text-primary">
+          Saved on this device — it will sync as soon as the signal comes back.
+        </p>
+      ) : null}
     </article>
   );
 }

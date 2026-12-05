@@ -4,6 +4,8 @@ import { CalendarDays, Loader2, Volume2, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { translateTurn } from "@/lib/server-fns";
 import { todayKey } from "@/lib/useClientData";
+import { readCache, writeCache } from "@/lib/offline";
+import { useConnection } from "@/lib/useConnection";
 import { usePreferences } from "@/lib/preferences";
 import { useSpeaker } from "@/lib/speech";
 import { useConsent } from "@/lib/useConsent";
@@ -43,8 +45,16 @@ export default function NextAppointment() {
   const [spokenText, setSpokenText] = useState("");
   const [translating, setTranslating] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const { offline } = useConnection();
 
   useEffect(() => {
+    const cached = readCache("nextAppointment");
+    if (cached?.summary) {
+      setAppointment(cached.appointment);
+      setSummary(cached.summary);
+    }
+    if (offline) return;
+
     let active = true;
     (async () => {
       const clients = await base44.entities.Client.list({ sort: "-created_date", limit: 1 });
@@ -55,25 +65,42 @@ export default function NextAppointment() {
         { sort: "date", limit: 10 },
       );
       const next = (page.items || []).find((item) => item.date >= todayKey());
-      if (!next || !active) return;
+      if (!active) return;
+      if (!next) {
+        setAppointment(null);
+        setSummary("");
+        writeCache("nextAppointment", null);
+        return;
+      }
+      const text = englishSummary(next);
       setAppointment(next);
-      setSummary(englishSummary(next));
+      setSummary(text);
+      writeCache("nextAppointment", { appointment: next, summary: text });
     })().catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [offline]);
 
   useEffect(() => {
-    if (!summary || prefs.clientLang === "en") {
+    if (!summary || prefs.clientLang === "en" || offline) {
       setSpokenText(summary);
+      return;
+    }
+    const cacheName = `nextAppointment:${prefs.clientLang}`;
+    const cached = readCache(cacheName);
+    if (cached?.summary === summary && cached.text) {
+      setSpokenText(cached.text);
       return;
     }
     let active = true;
     setTranslating(true);
     translate({ data: { text: summary, from: "en", to: prefs.clientLang } })
       .then((result) => {
-        if (active) setSpokenText(result?.translation || summary);
+        if (!active) return;
+        const text = result?.translation || summary;
+        setSpokenText(text);
+        writeCache(cacheName, { summary, text });
       })
       .catch(() => {
         if (active) setSpokenText(summary);
@@ -84,7 +111,7 @@ export default function NextAppointment() {
     return () => {
       active = false;
     };
-  }, [summary, prefs.clientLang]);
+  }, [summary, prefs.clientLang, offline]);
 
   if (hidden || !appointment) return null;
 
@@ -118,6 +145,9 @@ export default function NextAppointment() {
 
       <p className="mt-2 text-xl font-semibold leading-snug">{clientText}</p>
       {showBoth ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{summary}</p> : null}
+      {offline ? (
+        <p className="mt-2 text-xs text-muted-foreground">Saved on this device — it still works without a signal.</p>
+      ) : null}
 
       {canSpeak ? (
         <button

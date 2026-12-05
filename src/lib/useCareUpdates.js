@@ -29,6 +29,7 @@ export function useCareUpdates() {
   const query = useQuery({
     queryKey: KEY,
     queryFn: () => loadChanges(fetchChanges),
+    retry: false,
   });
 
   const markSeen = useCallback(async () => {

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { CalendarPlus, Loader2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { todayKey } from "@/lib/useClientData";
+import { queueWrite, readCache, writeCache } from "@/lib/offline";
+import { useConnection } from "@/lib/useConnection";
 import AppointmentCard from "@/components/caregiver/AppointmentCard";
 
 const KINDS = [
@@ -28,15 +30,32 @@ export default function AppointmentReminders({ clientId }) {
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const { offline } = useConnection();
+  const cacheKey = `appointments:${clientId}`;
+
+  const commit = (list) => {
+    setAppointments(list);
+    writeCache(cacheKey, list);
+  };
 
   useEffect(() => {
     if (!clientId) return;
     let active = true;
+    const cached = readCache(`appointments:${clientId}`);
+    if (cached) {
+      setAppointments(cached.filter((item) => item.date >= todayKey()));
+      setLoading(false);
+    }
+    if (offline) {
+      setLoading(false);
+      return;
+    }
     base44.entities.Appointment.filter({ client_id: clientId }, { sort: "date", limit: 20 })
       .then((page) => {
         if (!active) return;
         const upcoming = (page.items || []).filter((item) => item.date >= todayKey());
         setAppointments(upcoming);
+        writeCache(`appointments:${clientId}`, upcoming);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -44,27 +63,38 @@ export default function AppointmentReminders({ clientId }) {
     return () => {
       active = false;
     };
-  }, [clientId]);
+  }, [clientId, offline]);
 
   const create = async () => {
     if (!form.title.trim() || !form.date) return;
     setSaving(true);
-    const created = await base44.entities.Appointment.create({
-      ...form,
-      client_id: clientId,
-      prep: defaultPrep(form.kind),
-    });
-    setAppointments((current) => [...current, created].sort((a, b) => (a.date < b.date ? -1 : 1)));
+    const payload = { ...form, client_id: clientId, prep: defaultPrep(form.kind) };
+    const addToList = (appointment) =>
+      commit([...appointments, appointment].sort((a, b) => (a.date < b.date ? -1 : 1)));
+
+    if (offline) {
+      const local = { ...payload, id: `local-${Date.now()}` };
+      queueWrite({ clientKey: `appointment:new:${local.id}`, entity: "Appointment", method: "create", data: payload });
+      addToList(local);
+    } else {
+      try {
+        addToList(await base44.entities.Appointment.create(payload));
+      } catch {
+        const local = { ...payload, id: `local-${Date.now()}` };
+        queueWrite({ clientKey: `appointment:new:${local.id}`, entity: "Appointment", method: "create", data: payload });
+        addToList(local);
+      }
+    }
+
     setForm(emptyForm);
     setAdding(false);
     setSaving(false);
   };
 
   const replace = (updated) =>
-    setAppointments((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    commit(appointments.map((item) => (item.id === updated.id ? updated : item)));
 
-  const removeFromList = (id) =>
-    setAppointments((current) => current.filter((item) => item.id !== id));
+  const removeFromList = (id) => commit(appointments.filter((item) => item.id !== id));
 
   const field =
     "w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring";

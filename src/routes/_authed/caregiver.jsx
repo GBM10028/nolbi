@@ -13,6 +13,7 @@ import ChangeNotice from "@/components/updates/ChangeNotice";
 import { useAuth } from "@/lib/AuthContext";
 import { useClientData } from "@/lib/useClientData";
 import { useMedicationAccess } from "@/lib/useMedicationAccess";
+import { useOfflineSync } from "@/lib/useOfflineSync";
 
 export const Route = createFileRoute("/_authed/caregiver")({
   head: () => ({ meta: [{ title: "Caregiver — NOLBI" }] }),
@@ -24,6 +25,7 @@ function CaregiverPage() {
   const { client, tasks, meds, notes, loading, reload } = useClientData();
   const { user } = useAuth();
   const { allowed: canProvideMeds } = useMedicationAccess();
+  useOfflineSync();
 
   if (!unlocked) return <PinGate onUnlock={() => setUnlocked(true)} />;
 

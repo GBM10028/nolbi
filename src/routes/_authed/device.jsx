@@ -11,6 +11,7 @@ import TvDisplay from "@/components/device/TvDisplay";
 import { translateTurn } from "@/lib/server-fns";
 import { useConsent } from "@/lib/useConsent";
 import { useConnection } from "@/lib/useConnection";
+import { useOfflineSync } from "@/lib/useOfflineSync";
 import { readSavedTranslation, saveTranslation } from "@/lib/phraseCache";
 import { usePreferences } from "@/lib/preferences";
 import { useListener, useSpeaker } from "@/lib/speech";
@@ -39,6 +40,7 @@ function DeviceScreen() {
   const translate = useServerFn(translateTurn);
   const { speak } = useSpeaker({ rate: prefs.speechRate });
   const { offline, weak } = useConnection();
+  useOfflineSync();
   const { has: hasConsent, loading: consentLoading } = useConsent();
   const audioAllowed = hasConsent("audio");
 

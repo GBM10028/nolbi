@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Check, ShieldAlert, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { todayKey } from "@/lib/useClientData";
+import { queueWrite, readCache, writeCache } from "@/lib/offline";
+import { useConnection } from "@/lib/useConnection";
 
 function recordedTime(log) {
   if (!log?.noted_at) return "";
@@ -20,39 +22,81 @@ export default function MedicationReminders({ meds, clientId, caregiverName }) {
   const today = todayKey();
   const [logs, setLogs] = useState({});
   const [savingId, setSavingId] = useState("");
+  const [queued, setQueued] = useState(false);
+  const { offline } = useConnection();
+  const cacheKey = `medlogs:${clientId}:${today}`;
 
   useEffect(() => {
     if (!clientId) return;
     let active = true;
+    const cached = readCache(`medlogs:${clientId}:${today}`);
+    if (cached) setLogs(cached);
+    if (offline) return;
     base44.entities.MedicationLog.filter({ client_id: clientId, date: today }, { limit: 50 })
       .then((page) => {
         if (!active) return;
         const byMedication = {};
         for (const log of page.items || []) byMedication[log.medication_id] = log;
         setLogs(byMedication);
+        writeCache(`medlogs:${clientId}:${today}`, byMedication);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [clientId, today]);
+  }, [clientId, today, offline]);
 
   const record = async (med, status) => {
     if (!clientId) return;
     setSavingId(med.id);
     const fields = { status, noted_by: caregiverName || "", noted_at: new Date().toISOString() };
     const existing = logs[med.id];
-    const saved = existing
-      ? await base44.entities.MedicationLog.update(existing.id, fields)
-      : await base44.entities.MedicationLog.create({
-          ...fields,
-          client_id: clientId,
-          medication_id: med.id,
-          medication_name: med.name,
-          date: today,
-        });
-    setLogs((current) => ({ ...current, [med.id]: saved }));
-    setSavingId("");
+    const isLocal = !existing?.id || String(existing.id).startsWith("local-");
+    const localRecord = {
+      ...(existing || {}),
+      ...fields,
+      id: existing?.id || `local-${med.id}-${today}`,
+      client_id: clientId,
+      medication_id: med.id,
+      medication_name: med.name,
+      date: today,
+    };
+
+    const keepOnDevice = () => {
+      const next = { ...logs, [med.id]: localRecord };
+      setLogs(next);
+      writeCache(cacheKey, next);
+      const { id, ...payload } = localRecord;
+      queueWrite({
+        clientKey: `medlog:${clientId}:${med.id}:${today}`,
+        entity: "MedicationLog",
+        method: isLocal ? "create" : "update",
+        recordId: isLocal ? undefined : existing.id,
+        data: isLocal ? payload : fields,
+      });
+      setQueued(true);
+    };
+
+    if (offline) {
+      keepOnDevice();
+      setSavingId("");
+      return;
+    }
+
+    try {
+      const { id, ...payload } = localRecord;
+      const saved = isLocal
+        ? await base44.entities.MedicationLog.create(payload)
+        : await base44.entities.MedicationLog.update(existing.id, fields);
+      const next = { ...logs, [med.id]: saved };
+      setLogs(next);
+      writeCache(cacheKey, next);
+      setQueued(false);
+    } catch {
+      keepOnDevice();
+    } finally {
+      setSavingId("");
+    }
   };
 
   return (
@@ -67,6 +111,12 @@ export default function MedicationReminders({ meds, clientId, caregiverName }) {
           doses — the RN or a medication-authorized caregiver handles that.
         </p>
       </div>
+
+      {queued ? (
+        <p className="text-xs font-medium text-primary">
+          Saved on this device — it will sync as soon as the signal comes back.
+        </p>
+      ) : null}
 
       {meds.length === 0 ? (
         <p className="text-sm text-muted-foreground">No medications recorded yet.</p>
