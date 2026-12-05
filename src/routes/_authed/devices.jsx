@@ -44,6 +44,19 @@ function DevicesPage() {
           <TvCard />
           <HeadsetCard />
         </div>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-base font-semibold">Consent and data</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Written consent for audio, camera and care data — and a plain list of what is never stored.
+          </p>
+          <Link
+            to="/consent"
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-border px-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary"
+          >
+            Open consent and data handling
+          </Link>
+        </section>
+
         <WaterSafeCard />
       </main>
     </div>

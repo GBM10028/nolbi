@@ -8,6 +8,7 @@ import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
 import TvDisplay from "@/components/device/TvDisplay";
 import { translateTurn } from "@/lib/server-fns";
+import { useConsent } from "@/lib/useConsent";
 import { useConnection } from "@/lib/useConnection";
 import { readSavedTranslation, saveTranslation } from "@/lib/phraseCache";
 import { usePreferences } from "@/lib/preferences";
@@ -37,6 +38,8 @@ function DeviceScreen() {
   const translate = useServerFn(translateTurn);
   const { speak } = useSpeaker({ rate: prefs.speechRate });
   const { offline, weak } = useConnection();
+  const { has: hasConsent, loading: consentLoading } = useConsent();
+  const audioAllowed = hasConsent("audio");
 
   const sourceLang = speaker === "client" ? prefs.clientLang : prefs.caregiverLang;
   const targetLang = speaker === "client" ? prefs.caregiverLang : prefs.clientLang;
@@ -104,6 +107,7 @@ function DeviceScreen() {
   });
 
   const handleMic = () => {
+    if (!audioAllowed) return;
     if (listening) {
       stop();
       setInterim("");
@@ -213,6 +217,15 @@ function DeviceScreen() {
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur">
         <div className="mx-auto w-full max-w-2xl px-4 py-3">
+          {!consentLoading && !audioAllowed ? (
+            <div className="mb-3 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              Audio consent not recorded yet — typing and saved phrases still work.{" "}
+              <Link to="/consent" className="font-semibold text-primary underline">
+                Record consent
+              </Link>
+            </div>
+          ) : null}
+
           <div className="mb-3 flex gap-2">
             {[
               { value: "caregiver", label: "Caregiver speaking" },
@@ -269,7 +282,8 @@ function DeviceScreen() {
               <button
                 type="button"
                 onClick={handleMic}
-                className={`flex h-[88px] w-[88px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 ${
+                disabled={!audioAllowed}
+                className={`flex h-[88px] w-[88px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 disabled:opacity-50 ${
                   listening ? "animate-live" : ""
                 }`}
                 aria-label={listening ? "Stop listening" : "Start talking"}

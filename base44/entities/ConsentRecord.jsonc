@@ -1,0 +1,99 @@
+{
+  "name": "ConsentRecord",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "audio",
+        "camera",
+        "data"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "description": "What the person consented to"
+    },
+    "granted_by": {
+      "type": "string",
+      "description": "Person who gave consent"
+    },
+    "relationship": {
+      "type": "string",
+      "enum": [
+        "client",
+        "proxy",
+        "family",
+        "guardian"
+      ],
+      "default": "proxy",
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink",
+        "yellow"
+      ]
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "written",
+        "verbal"
+      ],
+      "default": "written",
+      "enumColors": [
+        "green",
+        "yellow"
+      ]
+    },
+    "granted_at": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "granted_by"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

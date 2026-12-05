@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, ScanLine } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CameraCapture from "@/components/devices/CameraCapture";
+import { useConsent } from "@/lib/useConsent";
 import { scanEnvironment } from "@/lib/server-fns";
 
 const ROOMS = ["Bathroom", "Bedroom", "Kitchen", "Living room", "Hallway"];
@@ -15,6 +17,7 @@ const SEVERITY = {
 
 export default function RoomScan({ clientId }) {
   const scan = useServerFn(scanEnvironment);
+  const { has, loading: consentLoading } = useConsent();
   const [room, setRoom] = useState("Bathroom");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -90,7 +93,22 @@ export default function RoomScan({ clientId }) {
       </div>
 
       <div className="mt-4">
-        <CameraCapture onImage={handleImage} busy={busy} />
+        {consentLoading ? null : has("camera") ? (
+          <CameraCapture onImage={handleImage} busy={busy} />
+        ) : (
+          <div className="rounded-xl border border-border bg-secondary/60 p-4">
+            <p className="text-sm font-semibold">Camera consent not recorded</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Written consent for the camera and room photos is needed before a room can be checked.
+            </p>
+            <Link
+              to="/consent"
+              className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            >
+              Record consent
+            </Link>
+          </div>
+        )}
       </div>
 
       {busy ? (
