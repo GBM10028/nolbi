@@ -401,10 +401,22 @@ export const dismissReminder = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(RemindersInput.extend({ id: z.string().min(1).max(80) }))
   .handler(async ({ data, context }) => {
+    // The caller must be able to open this client…
     await context.getBase44().entities.Client.get(data.client_id);
+
+    // …and the reminder must belong to that same client before it is touched.
+    const reminder = await context
+      .getBase44()
+      .asServiceRole.entities.AppointmentReminder.get(data.id)
+      .catch((error) => {
+        if (error?.status === 404) return null;
+        throw error;
+      });
+    if (!reminder || reminder.client_id !== data.client_id) return { ok: false };
+
     await context
       .getBase44()
-      .asServiceRole.entities.AppointmentReminder.update(data.id, { status: "dismissed" });
+      .asServiceRole.entities.AppointmentReminder.update(reminder.id, { status: "dismissed" });
     return { ok: true };
   });
 

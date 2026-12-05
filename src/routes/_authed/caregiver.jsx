@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authed/caregiver")({
 
 function CaregiverPage() {
   const [unlocked, setUnlocked] = useState(false);
-  const { client, tasks, meds, notes, loading, reload } = useClientData();
+  const { client, tasks, meds, notes, loading, reload } = useClientData({ enabled: unlocked });
   const { user } = useAuth();
   const { allowed: canProvideMeds } = useMedicationAccess();
   useOfflineSync();

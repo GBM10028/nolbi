@@ -5,7 +5,7 @@ import { useConnection } from "@/lib/useConnection";
 
 const EMPTY = { client: null, tasks: [], meds: [], notes: [], strategies: [] };
 
-export function useClientData() {
+export function useClientData({ enabled = true } = {}) {
   const { offline } = useConnection();
   const [state, setState] = useState({ ...EMPTY, loading: true });
 
@@ -34,6 +34,7 @@ export function useClientData() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const cached = readCache("clientData");
     if (cached) setState({ ...EMPTY, ...cached, loading: false });
     if (offline) {
@@ -41,7 +42,7 @@ export function useClientData() {
       return;
     }
     load().catch(() => setState((current) => ({ ...current, loading: false })));
-  }, [load, offline]);
+  }, [load, offline, enabled]);
 
   return { ...state, reload: load };
 }

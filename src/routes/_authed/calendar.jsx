@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authed/calendar")({
 
 function CalendarPage() {
   const [unlocked, setUnlocked] = useState(false);
-  const { client } = useClientData();
+  const { client } = useClientData({ enabled: unlocked });
   const { offline } = useConnection();
   const [month, setMonth] = useState(() => new Date());
   const [selected, setSelected] = useState(() => dayKey(new Date()));

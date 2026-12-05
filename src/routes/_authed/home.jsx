@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authed/home")({
 
 function HomePage() {
   const [unlocked, setUnlocked] = useState(false);
-  const { client, tasks, loading } = useClientData();
+  const { client, tasks, loading } = useClientData({ enabled: unlocked });
   useOfflineSync();
 
   if (!unlocked) return <PinGate onUnlock={() => setUnlocked(true)} />;
