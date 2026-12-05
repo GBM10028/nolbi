@@ -2,11 +2,14 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Loader2, Lock, Mic, Monitor, RotateCcw, Square, Type, X } from "lucide-react";
+import ConnectionNotice from "@/components/device/ConnectionNotice";
 import DeviceSettings from "@/components/device/DeviceSettings";
 import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
 import TvDisplay from "@/components/device/TvDisplay";
 import { translateTurn } from "@/lib/server-fns";
+import { useConnection } from "@/lib/useConnection";
+import { readSavedTranslation, saveTranslation } from "@/lib/phraseCache";
 import { usePreferences } from "@/lib/preferences";
 import { useListener, useSpeaker } from "@/lib/speech";
 import { bcp47, languageNative } from "@/lib/languages";
@@ -33,6 +36,7 @@ function DeviceScreen() {
 
   const translate = useServerFn(translateTurn);
   const { speak } = useSpeaker({ rate: prefs.speechRate });
+  const { offline, weak } = useConnection();
 
   const sourceLang = speaker === "client" ? prefs.clientLang : prefs.caregiverLang;
   const targetLang = speaker === "client" ? prefs.caregiverLang : prefs.clientLang;
@@ -52,17 +56,39 @@ function DeviceScreen() {
       return;
     }
 
+    const show = (translation, note) => {
+      setTurns((current) =>
+        current.map((turn) => (turn.id === id ? { ...turn, translated: translation, lang: bcp47(targetLang) } : turn)),
+      );
+      setNotice(note);
+      if (prefs.autoSpeak) speak(translation, bcp47(targetLang));
+    };
+
+    const saved = readSavedTranslation(trimmed, sourceLang, targetLang);
+
+    if (offline) {
+      if (saved) {
+        show(saved, "No connection — this line came from a translation saved on the device.");
+      } else {
+        setNotice("No connection — your words are shown as typed. Saved phrases still work.");
+        if (prefs.autoSpeak) speak(trimmed, bcp47(sourceLang));
+      }
+      return;
+    }
+
     setPending(true);
     try {
       const result = await translate({ data: { text: trimmed, from: sourceLang, to: targetLang } });
       const translation = result?.translation || trimmed;
-      setTurns((current) =>
-        current.map((turn) => (turn.id === id ? { ...turn, translated: translation, lang: bcp47(targetLang) } : turn)),
-      );
-      if (prefs.autoSpeak) speak(translation, bcp47(targetLang));
+      show(translation, "");
+      saveTranslation(trimmed, sourceLang, targetLang, translation);
     } catch {
-      setNotice("Couldn't translate that one — showing the original words.");
-      if (prefs.autoSpeak) speak(trimmed, bcp47(sourceLang));
+      if (saved) {
+        show(saved, "Weak signal — this line came from a translation saved on the device.");
+      } else {
+        setNotice("Couldn't reach the translator — showing the original words.");
+        if (prefs.autoSpeak) speak(trimmed, bcp47(sourceLang));
+      }
     } finally {
       setPending(false);
     }
@@ -134,6 +160,8 @@ function DeviceScreen() {
           <DeviceSettings />
         </div>
       </header>
+
+      <ConnectionNotice offline={offline} weak={weak} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-3 px-4 py-5 pb-44">
         {turns.length === 0 && !interim ? (
