@@ -6,9 +6,12 @@ import PinGate from "@/components/caregiver/PinGate";
 import RapportCard from "@/components/caregiver/RapportCard";
 import TodayTasks from "@/components/caregiver/TodayTasks";
 import VisitNotes from "@/components/caregiver/VisitNotes";
+import MedicationAccessCard from "@/components/caregiver/MedicationAccessCard";
+import MedicationLimitNotice from "@/components/caregiver/MedicationLimitNotice";
 import ChangeNotice from "@/components/updates/ChangeNotice";
 import { useAuth } from "@/lib/AuthContext";
 import { useClientData } from "@/lib/useClientData";
+import { useMedicationAccess } from "@/lib/useMedicationAccess";
 
 export const Route = createFileRoute("/_authed/caregiver")({
   head: () => ({ meta: [{ title: "Caregiver — NOLBI" }] }),
@@ -19,6 +22,7 @@ function CaregiverPage() {
   const [unlocked, setUnlocked] = useState(false);
   const { client, tasks, meds, notes, loading, reload } = useClientData();
   const { user } = useAuth();
+  const { allowed: canProvideMeds } = useMedicationAccess();
 
   if (!unlocked) return <PinGate onUnlock={() => setUnlocked(true)} />;
 
@@ -70,15 +74,21 @@ function CaregiverPage() {
 
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
         <ChangeNotice />
-        <TodayTasks tasks={tasks} reload={reload} />
+        <TodayTasks tasks={tasks} reload={reload} hideMedication={!canProvideMeds} />
         <RapportCard client={client} />
+
+        <MedicationAccessCard />
 
         <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Pill className="h-4 w-4 text-primary" />
             Medications
           </h2>
-          {meds.length === 0 ? (
+          {!canProvideMeds ? (
+            <div className="mt-3">
+              <MedicationLimitNotice />
+            </div>
+          ) : meds.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No medications recorded yet.</p>
           ) : (
             <ul className="mt-4 space-y-2">

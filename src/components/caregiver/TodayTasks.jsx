@@ -3,10 +3,18 @@ import { base44 } from "@/api/base44Client";
 import { todayKey } from "@/lib/useClientData";
 
 const CATEGORY_LABEL = { adl: "ADL", iadl: "IADL", health: "Health", safety: "Safety", social: "Social" };
+const MEDICATION = /\b(medication|medications|meds|pill|pills|dose|doses|prescription)\b/i;
 
-export default function TodayTasks({ tasks, reload }) {
+export function isMedicationTask(task) {
+  return MEDICATION.test(`${task?.title || ""} ${task?.instructions || ""}`);
+}
+
+export default function TodayTasks({ tasks, reload, hideMedication = false }) {
   const today = todayKey();
   const isDone = (task) => Boolean(task.done) && task.done_date === today;
+
+  const visible = hideMedication ? tasks.filter((task) => !isMedicationTask(task)) : tasks;
+  const hiddenCount = tasks.length - visible.length;
 
   const toggle = async (task) => {
     const done = !isDone(task);
@@ -14,16 +22,24 @@ export default function TodayTasks({ tasks, reload }) {
     await reload();
   };
 
-  const sorted = [...tasks].sort((a, b) => Number(isDone(a)) - Number(isDone(b)));
+  const sorted = [...visible].sort((a, b) => Number(isDone(a)) - Number(isDone(b)));
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base font-semibold">Today's care plan</h2>
         <span className="text-xs font-medium text-muted-foreground">
-          {tasks.filter(isDone).length} of {tasks.length} done
+          {visible.filter(isDone).length} of {visible.length} done
         </span>
       </div>
+
+      {hiddenCount > 0 ? (
+        <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+          {hiddenCount === 1
+            ? "1 medication task is handled by the care team."
+            : `${hiddenCount} medication tasks are handled by the care team.`}
+        </p>
+      ) : null}
 
       {sorted.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">

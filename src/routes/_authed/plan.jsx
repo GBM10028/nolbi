@@ -8,6 +8,8 @@ import StrategyCard from "@/components/caregiver/StrategyCard";
 import { base44 } from "@/api/base44Client";
 import { draftCarePlan } from "@/lib/server-fns";
 import { useClientData } from "@/lib/useClientData";
+import { useMedicationAccess } from "@/lib/useMedicationAccess";
+import MedicationLimitNotice from "@/components/caregiver/MedicationLimitNotice";
 
 export const Route = createFileRoute("/_authed/plan")({
   head: () => ({ meta: [{ title: "Care plan — NOLBI" }] }),
@@ -43,6 +45,7 @@ function Badge({ children, tone = "muted" }) {
 
 function PlanPage() {
   const { client, tasks, meds, strategies, loading, reload } = useClientData();
+  const { allowed: canProvideMeds } = useMedicationAccess();
   const [busy, setBusy] = useState(false);
   const [addingTask, setAddingTask] = useState(false);
   const [addingMed, setAddingMed] = useState(false);
@@ -308,6 +311,12 @@ function PlanPage() {
             The RN confirms each medication before it is read aloud to the client.
           </p>
 
+          {!canProvideMeds ? (
+            <div className="mt-3">
+              <MedicationLimitNotice note="This caregiver is marked as not providing medications, so the list is read-only here. The RN or a medication-authorized caregiver manages it." />
+            </div>
+          ) : null}
+
           <ul className="mt-4 space-y-2">
             {meds.length === 0 ? (
               <li className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
@@ -327,7 +336,7 @@ function PlanPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Badge tone={med.status === "approved" ? "primary" : "muted"}>{med.status}</Badge>
-                    {med.status !== "approved" ? (
+                    {canProvideMeds && med.status !== "approved" ? (
                       <button
                         type="button"
                         onClick={() => approveMed(med)}
@@ -343,7 +352,7 @@ function PlanPage() {
             ))}
           </ul>
 
-          {addingMed ? (
+          {!canProvideMeds ? null : addingMed ? (
             <div className="mt-3 space-y-2 rounded-xl border border-border bg-background p-3.5">
               <input
                 value={medForm.name}
