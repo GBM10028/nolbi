@@ -7,7 +7,7 @@ import RapportCard from "@/components/caregiver/RapportCard";
 import TodayTasks from "@/components/caregiver/TodayTasks";
 import VisitNotes from "@/components/caregiver/VisitNotes";
 import MedicationAccessCard from "@/components/caregiver/MedicationAccessCard";
-import MedicationLimitNotice from "@/components/caregiver/MedicationLimitNotice";
+import MedicationReminders from "@/components/caregiver/MedicationReminders";
 import ChangeNotice from "@/components/updates/ChangeNotice";
 import { useAuth } from "@/lib/AuthContext";
 import { useClientData } from "@/lib/useClientData";
@@ -74,7 +74,7 @@ function CaregiverPage() {
 
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
         <ChangeNotice />
-        <TodayTasks tasks={tasks} reload={reload} hideMedication={!canProvideMeds} />
+        <TodayTasks tasks={tasks} reload={reload} reminderOnly={!canProvideMeds} />
         <RapportCard client={client} />
 
         <MedicationAccessCard />
@@ -85,9 +85,7 @@ function CaregiverPage() {
             Medications
           </h2>
           {!canProvideMeds ? (
-            <div className="mt-3">
-              <MedicationLimitNotice />
-            </div>
+            <MedicationReminders meds={meds} />
           ) : meds.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No medications recorded yet.</p>
           ) : (

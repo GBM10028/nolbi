@@ -4,17 +4,17 @@ import { todayKey } from "@/lib/useClientData";
 
 const CATEGORY_LABEL = { adl: "ADL", iadl: "IADL", health: "Health", safety: "Safety", social: "Social" };
 const MEDICATION = /\b(medication|medications|meds|pill|pills|dose|doses|prescription)\b/i;
+const REMINDER_LINE = "Remind the client to take their medication. Do not hand out or adjust doses.";
 
 export function isMedicationTask(task) {
   return MEDICATION.test(`${task?.title || ""} ${task?.instructions || ""}`);
 }
 
-export default function TodayTasks({ tasks, reload, hideMedication = false }) {
+export default function TodayTasks({ tasks, reload, reminderOnly = false }) {
   const today = todayKey();
   const isDone = (task) => Boolean(task.done) && task.done_date === today;
 
-  const visible = hideMedication ? tasks.filter((task) => !isMedicationTask(task)) : tasks;
-  const hiddenCount = tasks.length - visible.length;
+  const reminderCount = reminderOnly ? tasks.filter(isMedicationTask).length : 0;
 
   const toggle = async (task) => {
     const done = !isDone(task);
@@ -22,22 +22,22 @@ export default function TodayTasks({ tasks, reload, hideMedication = false }) {
     await reload();
   };
 
-  const sorted = [...visible].sort((a, b) => Number(isDone(a)) - Number(isDone(b)));
+  const sorted = [...tasks].sort((a, b) => Number(isDone(a)) - Number(isDone(b)));
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base font-semibold">Today's care plan</h2>
         <span className="text-xs font-medium text-muted-foreground">
-          {visible.filter(isDone).length} of {visible.length} done
+          {tasks.filter(isDone).length} of {tasks.length} done
         </span>
       </div>
 
-      {hiddenCount > 0 ? (
+      {reminderCount > 0 ? (
         <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-          {hiddenCount === 1
-            ? "1 medication task is handled by the care team."
-            : `${hiddenCount} medication tasks are handled by the care team.`}
+          {reminderCount === 1
+            ? "1 medication task is a reminder only — you don't hand out medication."
+            : `${reminderCount} medication tasks are reminders only — you don't hand out medication.`}
         </p>
       ) : null}
 
@@ -49,6 +49,7 @@ export default function TodayTasks({ tasks, reload, hideMedication = false }) {
         <ul className="mt-4 space-y-2">
           {sorted.map((task) => {
             const done = isDone(task);
+            const reminder = reminderOnly && isMedicationTask(task);
             return (
               <li key={task.id}>
                 <button
@@ -69,7 +70,9 @@ export default function TodayTasks({ tasks, reload, hideMedication = false }) {
                     <span className={`block text-sm font-semibold ${done ? "text-muted-foreground line-through" : ""}`}>
                       {task.title}
                     </span>
-                    {task.instructions ? (
+                    {reminder ? (
+                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{REMINDER_LINE}</span>
+                    ) : task.instructions ? (
                       <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{task.instructions}</span>
                     ) : null}
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
@@ -82,6 +85,11 @@ export default function TodayTasks({ tasks, reload, hideMedication = false }) {
                       <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
                         {task.assigned_to === "client" ? "Client does" : "Caregiver does"}
                       </span>
+                      {reminder ? (
+                        <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                          Reminder only
+                        </span>
+                      ) : null}
                     </span>
                   </span>
                 </button>
