@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Check, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import AppNav from "@/components/AppNav";
+import ProgressPanel from "@/components/caregiver/ProgressPanel";
+import StrategyCard from "@/components/caregiver/StrategyCard";
 import { base44 } from "@/api/base44Client";
 import { draftCarePlan } from "@/lib/server-fns";
 import { useClientData } from "@/lib/useClientData";
@@ -40,7 +42,7 @@ function Badge({ children, tone = "muted" }) {
 }
 
 function PlanPage() {
-  const { client, tasks, meds, loading, reload } = useClientData();
+  const { client, tasks, meds, strategies, loading, reload } = useClientData();
   const [busy, setBusy] = useState(false);
   const [addingTask, setAddingTask] = useState(false);
   const [addingMed, setAddingMed] = useState(false);
@@ -295,6 +297,10 @@ function PlanPage() {
             </button>
           )}
         </section>
+
+        <ProgressPanel tasks={tasks} />
+
+        <StrategyCard client={client} tasks={tasks} strategies={strategies} reload={reload} />
 
         <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="text-base font-semibold">Medications</h2>

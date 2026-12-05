@@ -139,3 +139,82 @@ export const draftCarePlan = createServerFn({ method: "POST" })
     const tasks = Array.isArray(result?.tasks) ? result.tasks.slice(0, 12) : [];
     return { tasks };
   });
+
+const StrategyInput = z.object({
+  profile: z.string().min(1).max(4000),
+  progress: z.string().max(2000),
+  language: z.string().max(40),
+  previous: z.string().max(1200).optional(),
+});
+
+/**
+ * Turn the client's profile and this week's plan progress into how the device
+ * should speak, show and pace words. Advice for the caregiver, approved by the
+ * clinician — never a diagnosis.
+ */
+export const draftCommunicationStrategy = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(StrategyInput)
+  .handler(async ({ data, context }) => {
+    const result = await context.getBase44().asServiceRole.integrations.Core.InvokeLLM({
+      prompt: [
+        "You advise a caregiver on how to communicate with an older adult who has hearing loss, low vision, low literacy or a language barrier.",
+        "Read the profile and the care plan progress, then describe how this device should be used with this person right now.",
+        "Never diagnose. Never give clinical advice. Never interpret screening results.",
+        "Anything clinical is phrased as what to watch for and report to the registered nurse.",
+        "Use plain language at a 5th grade reading level.",
+        `Write the summary, adjustments, clinical_focus, psychosocial_focus and progress_note in this language: ${data.language}.`,
+        "output_mode is how words reach the client: read (large captions only), listen (speech only) or both.",
+        "text_scale is caption size from 1.0 to 1.6. speech_rate is speaking pace from 0.7 to 1.1.",
+        "adjustments are 3 to 5 short instructions the caregiver can follow in the next conversation.",
+        "",
+        "Client profile:",
+        data.profile,
+        "",
+        "Care plan progress:",
+        data.progress,
+        data.previous ? `\nCurrent strategy to refine:\n${data.previous}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      response_json_schema: {
+        type: "object",
+        properties: {
+          summary: { type: "string" },
+          adjustments: { type: "array", items: { type: "string" } },
+          clinical_focus: { type: "string" },
+          psychosocial_focus: { type: "string" },
+          progress_note: { type: "string" },
+          output_mode: { type: "string", enum: ["read", "listen", "both"] },
+          text_scale: { type: "number" },
+          speech_rate: { type: "number" },
+        },
+        required: [
+          "summary",
+          "adjustments",
+          "clinical_focus",
+          "psychosocial_focus",
+          "progress_note",
+          "output_mode",
+          "text_scale",
+          "speech_rate",
+        ],
+      },
+    });
+
+    const clamp = (value, min, max, fallback) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+    };
+
+    return {
+      summary: String(result?.summary || "").trim(),
+      adjustments: Array.isArray(result?.adjustments) ? result.adjustments.map(String).slice(0, 6) : [],
+      clinical_focus: String(result?.clinical_focus || "").trim(),
+      psychosocial_focus: String(result?.psychosocial_focus || "").trim(),
+      progress_note: String(result?.progress_note || "").trim(),
+      output_mode: ["read", "listen", "both"].includes(result?.output_mode) ? result.output_mode : "both",
+      text_scale: clamp(result?.text_scale, 1, 1.6, 1.15),
+      speech_rate: clamp(result?.speech_rate, 0.7, 1.1, 0.9),
+    };
+  });

@@ -11,6 +11,7 @@ import {
   Type,
   Volume2,
 } from "lucide-react";
+import AdaptiveCare from "@/components/landing/AdaptiveCare";
 import DevicePreview from "@/components/landing/DevicePreview";
 
 export const Route = createFileRoute("/")({
@@ -96,6 +97,7 @@ function LandingPage() {
           <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
             <a href="#client" className="transition-colors hover:text-foreground">For the client</a>
             <a href="#caregiver" className="transition-colors hover:text-foreground">For the caregiver</a>
+            <a href="#care-plan" className="transition-colors hover:text-foreground">Care plan</a>
             <a href="#pilot" className="transition-colors hover:text-foreground">Pilot</a>
           </nav>
           <Link
@@ -198,6 +200,8 @@ function LandingPage() {
           </div>
         </div>
       </section>
+
+      <AdaptiveCare />
 
       <section id="how" className="mx-auto max-w-6xl px-5 py-16 md:py-20">
         <div className="grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:items-start">
