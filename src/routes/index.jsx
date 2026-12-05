@@ -16,7 +16,7 @@ import DevicePreview from "@/components/landing/DevicePreview";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Tandem — speak once, be understood in two languages" },
+      { title: "NOLBI — speak once, be understood in two languages" },
       {
         name: "description",
         content:
@@ -86,7 +86,12 @@ function LandingPage() {
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <Mic className="h-4 w-4" />
             </span>
-            <span className="font-heading text-lg font-semibold tracking-tight">Tandem</span>
+            <span className="flex flex-col leading-none">
+              <span className="font-heading text-lg font-semibold tracking-tight">NOLBI</span>
+              <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                No One Left Behind
+              </span>
+            </span>
           </Link>
           <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
             <a href="#client" className="transition-colors hover:text-foreground">For the client</a>
@@ -113,7 +118,7 @@ function LandingPage() {
               Speak once. Be understood in two languages.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Tandem is a handheld device for the home visit. A caregiver's voice becomes large captions and
+              NOLBI is a handheld device for the home visit. A caregiver's voice becomes large captions and
               amplified speech in the client's own language — and the answer comes back the same way. Built for
               hearing loss, low vision and low literacy, not for a clinic.
             </p>
@@ -247,7 +252,7 @@ function LandingPage() {
         <div className="mx-auto max-w-4xl px-5 py-14 text-center">
           <ShieldCheck className="mx-auto h-7 w-7 text-primary" />
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Tandem supports communication and care planning. A clinician reviews its output. It is a personal
+            NOLBI supports communication and care planning. A clinician reviews its output. It is a personal
             sound amplification and communication device — not a hearing aid — and it does not diagnose or treat.
           </p>
         </div>
@@ -275,7 +280,7 @@ function LandingPage() {
 
       <footer className="border-t border-border bg-background">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-medium">Tandem · Senior care communication device</p>
+          <p className="font-medium">NOLBI · No One Left Behind · Senior care communication device</p>
           <p>Pilot build · Clinician review required for all care-plan output</p>
         </div>
       </footer>

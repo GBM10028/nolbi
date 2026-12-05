@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useClientData } from "@/lib/useClientData";
 
 export const Route = createFileRoute("/_authed/caregiver")({
-  head: () => ({ meta: [{ title: "Caregiver — Tandem" }] }),
+  head: () => ({ meta: [{ title: "Caregiver — NOLBI" }] }),
   component: CaregiverPage,
 });
 

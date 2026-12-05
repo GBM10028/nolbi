@@ -8,7 +8,7 @@ import { draftCarePlan } from "@/lib/server-fns";
 import { useClientData } from "@/lib/useClientData";
 
 export const Route = createFileRoute("/_authed/plan")({
-  head: () => ({ meta: [{ title: "Care plan — Tandem" }] }),
+  head: () => ({ meta: [{ title: "Care plan — NOLBI" }] }),
   component: PlanPage,
 });
 

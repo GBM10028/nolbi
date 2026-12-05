@@ -11,7 +11,7 @@ import { useListener, useSpeaker } from "@/lib/speech";
 import { bcp47, languageNative } from "@/lib/languages";
 
 export const Route = createFileRoute("/_authed/device")({
-  head: () => ({ meta: [{ title: "Conversation — Tandem" }] }),
+  head: () => ({ meta: [{ title: "Conversation — NOLBI" }] }),
   component: DeviceScreen,
 });
 

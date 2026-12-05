@@ -7,7 +7,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { useClientData } from "@/lib/useClientData";
 
 export const Route = createFileRoute("/_authed/profile")({
-  head: () => ({ meta: [{ title: "Client profile — Tandem" }] }),
+  head: () => ({ meta: [{ title: "Client profile — NOLBI" }] }),
   component: ProfilePage,
 });
 
