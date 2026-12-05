@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "A handheld device for home care: two-way translation with large captions and amplified speech, plus a clinician-reviewed care plan.",
+          "A handheld communication device for seniors and their caregivers: two-way translation with large captions and amplified speech, plus a clinician-reviewed care plan.",
       },
     ],
   }),
@@ -59,7 +59,7 @@ const CAREGIVER_FEATURES = [
   {
     icon: FileText,
     title: "Visit notes, drafted",
-    body: "Start and end the visit; the device drafts the note for the caregiver to review before it reaches the RN.",
+    body: "Start and end the conversation; the device drafts the note for the caregiver to review before it reaches the RN.",
   },
   {
     icon: PhoneCall,
@@ -112,15 +112,16 @@ function LandingPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 md:grid-cols-[1.05fr_0.95fr] md:py-24">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Home care · Home health · Hospice · Senior living
+              Seniors · Family caregivers · Care teams
             </span>
             <h1 className="mt-6 font-display text-[2.75rem] font-semibold leading-[1.03] tracking-tight md:text-[3.6rem]">
               Speak once. Be understood in two languages.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              NOLBI is a handheld device for the home visit. A caregiver's voice becomes large captions and
-              amplified speech in the client's own language — and the answer comes back the same way. Built for
-              hearing loss, low vision and low literacy, not for a clinic.
+              NOLBI is a handheld communication device for seniors and the people who care for them. A caregiver's
+              voice becomes large captions and amplified speech in the senior's own language — and the answer comes
+              back the same way. Built for hearing loss, low vision and low literacy, so a senior never turns away a
+              caregiver who speaks another language, and no one is left without care.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link
@@ -154,7 +155,8 @@ function LandingPage() {
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
             The client screen is a single talk button with everything else optional. No swipes, no long presses,
-            no icons without a word beside them.
+            no icons without a word beside them. The senior hears and reads their caregiver in their own language,
+            so a new face at the door is someone to talk to, not someone to turn away.
           </p>
         </div>
 
@@ -177,7 +179,7 @@ function LandingPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">For the caregiver</p>
               <h2 className="mt-3 font-display text-[2.1rem] font-semibold leading-tight tracking-tight">
-                Everything the visit needs, in the caregiver's own language.
+                Everything a care conversation needs, in the caregiver's own language.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                 The caregiver's interface language is set separately from the client's. Starting a visit takes
@@ -262,7 +264,7 @@ function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 py-14 md:flex-row md:items-center">
           <div>
             <h2 className="font-display text-[1.9rem] font-semibold leading-tight tracking-tight">
-              Start the conversation the visit depends on.
+              Start the conversation that care depends on.
             </h2>
             <p className="mt-2 text-sm text-primary-foreground/80">
               Set up in five minutes. One button for the client, a PIN for the caregiver.
@@ -280,7 +282,7 @@ function LandingPage() {
 
       <footer className="border-t border-border bg-background">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-medium">NOLBI · No One Left Behind · Senior care communication device</p>
+          <p className="font-medium">NOLBI · No One Left Behind · Communication for seniors and their caregivers</p>
           <p>Pilot build · Clinician review required for all care-plan output</p>
         </div>
       </footer>

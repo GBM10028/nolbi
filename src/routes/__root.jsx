@@ -16,7 +16,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "A handheld communication device for home care: two-way translation, large captions and amplified speech, with a clinician-reviewed care plan.",
+          "A handheld communication device for seniors and their caregivers: two-way translation, large captions and amplified speech, with a clinician-reviewed care plan.",
       },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
