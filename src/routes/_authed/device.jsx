@@ -8,6 +8,7 @@ import NextAppointment from "@/components/device/NextAppointment";
 import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
 import TvDisplay from "@/components/device/TvDisplay";
+import VoiceAssistant from "@/components/device/VoiceAssistant";
 import { translateTurn } from "@/lib/server-fns";
 import { useConsent } from "@/lib/useConsent";
 import { useConnection } from "@/lib/useConnection";
@@ -172,6 +173,8 @@ function DeviceScreen() {
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-3 px-4 py-5 pb-44">
         <NextAppointment />
+
+        <VoiceAssistant />
 
         {turns.length === 0 && !interim ? (
           <div className="mt-14 text-center">

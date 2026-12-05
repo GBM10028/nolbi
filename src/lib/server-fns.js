@@ -406,3 +406,124 @@ export const dismissReminder = createServerFn({ method: "POST" })
       .asServiceRole.entities.AppointmentReminder.update(data.id, { status: "dismissed" });
     return { ok: true };
   });
+
+const AskInput = z.object({
+  client_id: z.string().min(1).max(80),
+  question: z.string().min(1).max(600),
+  language: z.string().max(40).optional(),
+  audience: z.enum(["client", "caregiver"]).optional(),
+});
+
+/**
+ * Answer one question about one client, grounded only in that client's own
+ * records. Never diagnoses; clinical questions are routed to the clinician.
+ */
+export const askAboutClient = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(AskInput)
+  .handler(async ({ data, context }) => {
+    const db = context.getBase44();
+    const client = await db.entities.Client.get(data.client_id);
+
+    const [tasks, meds, appointments, notes, strategies] = await Promise.all([
+      db.entities.CareTask.filter({ client_id: client.id }, { sort: "created_date", limit: 30 }),
+      db.entities.Medication.filter({ client_id: client.id }, { sort: "created_date", limit: 20 }),
+      db.entities.Appointment.filter({ client_id: client.id }, { sort: "-date", limit: 10 }),
+      db.entities.VisitNote.filter({ client_id: client.id }, { sort: "-visit_date", limit: 5 }),
+      db.entities.CareStrategy.filter({ client_id: client.id }, { sort: "-created_date", limit: 1 }),
+    ]);
+
+    const clip = (value, length = 220) =>
+      String(value || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, length);
+    const today = new Date().toISOString().slice(0, 10);
+    const person = client.preferred_name || client.first_name;
+    const audience = data.audience === "client" ? "client" : "caregiver";
+    const language = data.language || (audience === "client" ? client.language : "en");
+
+    const taskLines = (tasks.items || []).map(
+      (task) =>
+        `- ${clip(task.title, 90)} (${task.time_of_day || "any"}, ${task.done ? "done" : "not done"}): ${clip(task.instructions, 160)}`,
+    );
+
+    const medLines = (meds.items || []).map(
+      (med) =>
+        `- ${clip(med.name, 60)}${med.dose ? ` ${clip(med.dose, 30)}` : ""} — ${clip(med.schedule, 120) || "schedule not recorded"}${med.purpose ? ` — for ${clip(med.purpose, 100)}` : ""}`,
+    );
+
+    const upcoming = (appointments.items || [])
+      .filter((appointment) => String(appointment.date || "") >= today)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+      .slice(0, 4)
+      .map((appointment) => {
+        const prep = (appointment.prep || [])
+          .map((item) => `${item.label}${item.done ? " (ready)" : " (not ready)"}`)
+          .join("; ");
+        return `- ${appointment.date} ${appointment.time || ""}: ${clip(appointment.title, 80)}${appointment.provider ? ` with ${clip(appointment.provider, 60)}` : ""}${appointment.location ? ` at ${clip(appointment.location, 60)}` : ""}${appointment.transport ? `; transport: ${clip(appointment.transport, 60)}` : ""}${prep ? `; prep: ${prep}` : ""}`;
+      });
+
+    const noteLines = (notes.items || []).map(
+      (note) =>
+        `- ${note.visit_date}: ${clip(note.summary, 220)}${note.concerns ? ` | concerns: ${clip(note.concerns, 150)}` : ""}${note.changes ? ` | changes: ${clip(note.changes, 150)}` : ""}${note.follow_up ? ` | follow up: ${clip(note.follow_up, 150)}` : ""}`,
+    );
+
+    const strategy = strategies.items?.[0];
+
+    const record = [
+      `Today is ${today}. Client: ${person}. Client language: ${client.language}.`,
+      taskLines.length ? `Care plan:\n${taskLines.join("\n")}` : "Care plan: nothing recorded.",
+      medLines.length ? `Medications:\n${medLines.join("\n")}` : "Medications: none recorded.",
+      upcoming.length ? `Upcoming appointments:\n${upcoming.join("\n")}` : "Upcoming appointments: none recorded.",
+      audience === "caregiver" && noteLines.length ? `Recent visit notes:\n${noteLines.join("\n")}` : "",
+      audience === "caregiver" && strategy
+        ? `Communication plan: ${clip(strategy.summary, 300)} ${(strategy.adjustments || []).join("; ")}`
+        : "",
+      audience === "caregiver" && client.allergies ? `Allergies: ${clip(client.allergies)}` : "",
+      client.diet ? `Diet: ${clip(client.diet)}` : "",
+      client.family ? `Family: ${clip(client.family)}` : "",
+      client.emergency_contact ? `Emergency contact: ${clip(client.emergency_contact)}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const result = await context.getBase44().asServiceRole.integrations.Core.InvokeLLM({
+      prompt: [
+        "You answer one question for a handheld care device used by an older adult and their caregiver.",
+        audience === "client"
+          ? "You are the client's own assistant, speaking directly to them."
+          : "You are the caregiver's assistant.",
+        `Write the answer in this language: ${language}.`,
+        audience === "client"
+          ? "Two short sentences at most. Warm, plain, second person. Talk only about their day, the plan, medication reminders, appointments, food, family and comfort."
+          : "One to three short, concrete sentences. In source, name the record you used, for example \"Tuesday's visit note\" or \"care plan\".",
+        "Use only the record below. Never invent a fact, a date, a dose or a name.",
+        "If the record does not contain the answer, say you do not have it recorded and who to ask instead.",
+        "Never diagnose, never interpret a screening result, never advise starting, stopping or changing a medication.",
+        "Set needs_clinician true when the question is clinical, about symptoms, or about changing a medication.",
+        "",
+        "Record:",
+        record,
+        "",
+        `Question: ${data.question}`,
+      ].join("\n"),
+      response_json_schema: {
+        type: "object",
+        properties: {
+          answer: { type: "string" },
+          source: { type: "string" },
+          needs_clinician: { type: "boolean" },
+        },
+        required: ["answer", "needs_clinician"],
+      },
+    });
+
+    return {
+      answer:
+        String(result?.answer || "").trim().slice(0, 800) ||
+        "I don't have that recorded. Ask the care team to add it to the plan.",
+      source: String(result?.source || "").trim().slice(0, 120),
+      needs_clinician: Boolean(result?.needs_clinician),
+    };
+  });

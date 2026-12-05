@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, Pill } from "lucide-react";
 import AppNav from "@/components/AppNav";
 import PinGate from "@/components/caregiver/PinGate";
 import RapportCard from "@/components/caregiver/RapportCard";
+import AskAboutClient from "@/components/caregiver/AskAboutClient";
 import TodayTasks from "@/components/caregiver/TodayTasks";
 import AppointmentReminders from "@/components/caregiver/AppointmentReminders";
 import VisitNotes from "@/components/caregiver/VisitNotes";
@@ -77,6 +78,7 @@ function CaregiverPage() {
 
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
         <ChangeNotice />
+        <AskAboutClient clientId={client.id} clientName={client.preferred_name || client.first_name} />
         <TodayTasks tasks={tasks} reload={reload} reminderOnly={!canProvideMeds} />
         <AppointmentReminders clientId={client.id} />
         <RapportCard client={client} />
