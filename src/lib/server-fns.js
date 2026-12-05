@@ -275,3 +275,106 @@ export const draftCommunicationStrategy = createServerFn({ method: "POST" })
       speech_rate: clamp(result?.speech_rate, 0.7, 1.1, 0.9),
     };
   });
+
+const ChangesInput = z.object({
+  client_id: z.string().min(1).max(80),
+  since: z.string().min(4).max(40),
+});
+
+/**
+ * What changed since the caregiver last checked in: change-of-condition notes,
+ * new care plan items and level-of-function updates. Read-only.
+ */
+export const listCareChanges = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(ChangesInput)
+  .handler(async ({ data, context }) => {
+    const db = context.getBase44();
+    const sinceTime = new Date(data.since).getTime();
+    const isAfter = (stamp) => {
+      const time = new Date(stamp).getTime();
+      return Number.isFinite(time) && time > sinceTime;
+    };
+    const isNew = (record) => isAfter(record?.created_date);
+    const clip = (value, length = 220) =>
+      String(value || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, length);
+
+    const [notes, tasks, meds, strategies, client] = await Promise.all([
+      db.entities.VisitNote.filter({ client_id: data.client_id }, { sort: "-created_date", limit: 15 }),
+      db.entities.CareTask.filter({ client_id: data.client_id }, { sort: "-created_date", limit: 20 }),
+      db.entities.Medication.filter({ client_id: data.client_id }, { sort: "-created_date", limit: 15 }),
+      db.entities.CareStrategy.filter({ client_id: data.client_id }, { sort: "-created_date", limit: 10 }),
+      db.entities.Client.get(data.client_id).catch((error) => {
+        if (error?.status === 404) return null;
+        throw error;
+      }),
+    ]);
+
+    const items = [];
+
+    for (const note of notes.items || []) {
+      if (!isNew(note)) continue;
+      const change = clip(note.changes) || clip(note.concerns);
+      items.push({
+        id: `note-${note.id}`,
+        kind: "condition",
+        title: change ? "Change of condition noted" : "New visit note",
+        detail: change || clip(note.summary),
+        at: note.created_date,
+        to: "/caregiver",
+      });
+    }
+
+    for (const task of tasks.items || []) {
+      if (!isNew(task)) continue;
+      items.push({
+        id: `task-${task.id}`,
+        kind: "plan",
+        title: `Care task: ${clip(task.title, 90)}`,
+        detail: clip(task.instructions),
+        at: task.created_date,
+        to: "/plan",
+      });
+    }
+
+    for (const med of meds.items || []) {
+      if (!isNew(med)) continue;
+      items.push({
+        id: `med-${med.id}`,
+        kind: "plan",
+        title: `Medication: ${clip(med.name, 80)}${med.dose ? ` ${clip(med.dose, 30)}` : ""}`,
+        detail: clip(med.schedule || med.purpose),
+        at: med.created_date,
+        to: "/plan",
+      });
+    }
+
+    for (const strategy of strategies.items || []) {
+      if (!isNew(strategy)) continue;
+      items.push({
+        id: `strategy-${strategy.id}`,
+        kind: "function",
+        title: "Communication plan updated",
+        detail: clip(strategy.summary),
+        at: strategy.created_date,
+        to: "/caregiver",
+      });
+    }
+
+    if (isAfter(client?.updated_date)) {
+      items.push({
+        id: `client-${client.updated_date}`,
+        kind: "function",
+        title: "Level of function or profile updated",
+        detail: clip([client.mobility, client.hearing_notes, client.diagnoses].filter(Boolean).join(" · ")),
+        at: client.updated_date,
+        to: "/profile",
+      });
+    }
+
+    items.sort((a, b) => (a.at < b.at ? 1 : -1));
+    return { items };
+  });

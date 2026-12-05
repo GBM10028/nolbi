@@ -6,6 +6,7 @@ import PinGate from "@/components/caregiver/PinGate";
 import RapportCard from "@/components/caregiver/RapportCard";
 import TodayTasks from "@/components/caregiver/TodayTasks";
 import VisitNotes from "@/components/caregiver/VisitNotes";
+import ChangeNotice from "@/components/updates/ChangeNotice";
 import { useAuth } from "@/lib/AuthContext";
 import { useClientData } from "@/lib/useClientData";
 
@@ -68,6 +69,7 @@ function CaregiverPage() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
+        <ChangeNotice />
         <TodayTasks tasks={tasks} reload={reload} />
         <RapportCard client={client} />
 

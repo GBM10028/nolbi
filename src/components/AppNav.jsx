@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Mic, ClipboardList, UserRound, Lock, MonitorPlay } from "lucide-react";
+import UpdateBell from "@/components/updates/UpdateBell";
 
 const LINKS = [
   { to: "/device", label: "Talk", icon: Mic },
@@ -13,7 +14,8 @@ export default function AppNav() {
   const { pathname } = useLocation();
 
   return (
-    <nav className="flex gap-1.5 overflow-x-auto">
+    <div className="flex items-center gap-2">
+      <nav className="flex flex-1 gap-1.5 overflow-x-auto">
       {LINKS.map(({ to, label, icon: Icon }) => {
         const active = pathname === to;
         return (
@@ -29,6 +31,8 @@ export default function AppNav() {
           </Link>
         );
       })}
-    </nav>
+      </nav>
+      <UpdateBell />
+    </div>
   );
 }
