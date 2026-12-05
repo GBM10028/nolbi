@@ -112,7 +112,7 @@ function LandingPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 md:grid-cols-[1.05fr_0.95fr] md:py-24">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Home care · IHSS · Medi-Cal waiver
+              Home care · Home health · Hospice · Senior living
             </span>
             <h1 className="mt-6 font-display text-[2.75rem] font-semibold leading-[1.03] tracking-tight md:text-[3.6rem]">
               Speak once. Be understood in two languages.
