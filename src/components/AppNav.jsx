@@ -1,8 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Mic, ClipboardList, UserRound, Lock, MonitorPlay } from "lucide-react";
+import { Home, Mic, ClipboardList, UserRound, Lock, MonitorPlay } from "lucide-react";
 import UpdateBell from "@/components/updates/UpdateBell";
 
 const LINKS = [
+  { to: "/home", label: "Home", icon: Home },
   { to: "/device", label: "Talk", icon: Mic },
   { to: "/caregiver", label: "Caregiver", icon: Lock },
   { to: "/plan", label: "Care plan", icon: ClipboardList },
