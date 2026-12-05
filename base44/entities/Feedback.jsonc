@@ -1,0 +1,75 @@
+{
+  "name": "Feedback",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "broken",
+        "confusing",
+        "missing",
+        "idea"
+      ],
+      "default": "broken",
+      "enumColors": [
+        "red",
+        "yellow",
+        "blue",
+        "purple"
+      ],
+      "description": "What kind of report this is"
+    },
+    "screen": {
+      "type": "string",
+      "description": "Which screen of the app the caregiver was on"
+    },
+    "message": {
+      "type": "string",
+      "description": "What happened, in the caregiver's own words"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "reviewing",
+        "fixed"
+      ],
+      "default": "new",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ]
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

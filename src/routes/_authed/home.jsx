@@ -7,6 +7,7 @@ import TasksMetric from "@/components/caregiver/TasksMetric";
 import AppointmentMetric from "@/components/caregiver/AppointmentMetric";
 import ChangesMetric from "@/components/caregiver/ChangesMetric";
 import ReminderCard from "@/components/caregiver/ReminderCard";
+import FeedbackPrompt from "@/components/feedback/FeedbackPrompt";
 import { useClientData } from "@/lib/useClientData";
 import { useOfflineSync } from "@/lib/useOfflineSync";
 
@@ -77,6 +78,7 @@ function HomePage() {
         <TasksMetric tasks={tasks} />
         <AppointmentMetric clientId={client.id} />
         <ChangesMetric />
+        <FeedbackPrompt />
       </main>
     </div>
   );
