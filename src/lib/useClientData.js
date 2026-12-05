@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { loadCurrentClient } from "@/lib/currentClient";
 import { readCache, writeCache } from "@/lib/offline";
 import { useConnection } from "@/lib/useConnection";
 
@@ -10,8 +11,7 @@ export function useClientData({ enabled = true } = {}) {
   const [state, setState] = useState({ ...EMPTY, loading: true });
 
   const load = useCallback(async () => {
-    const clients = await base44.entities.Client.list({ sort: "-created_date", limit: 1 });
-    const client = clients.items?.[0] || null;
+    const client = await loadCurrentClient();
     if (!client) {
       setState({ ...EMPTY, loading: false });
       return;

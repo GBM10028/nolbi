@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { base44 } from "@/api/base44Client";
 import { listCareChanges } from "@/lib/server-fns";
+import { loadCurrentClient } from "@/lib/currentClient";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const KEY = ["care-updates"];
 
 async function loadChanges(fetchChanges) {
-  const clients = await base44.entities.Client.list({ sort: "-created_date", limit: 1 });
-  const client = clients.items?.[0] || null;
+  const client = await loadCurrentClient();
   if (!client) return { items: [], seenAt: null };
 
   const me = await base44.auth.me();

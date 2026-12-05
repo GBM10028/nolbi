@@ -1,16 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Mic, Sparkles, Square, Volume2 } from "lucide-react";
 import { askAboutClient } from "@/lib/server-fns";
-import { useClientData } from "@/lib/useClientData";
+import { loadCurrentClient } from "@/lib/currentClient";
 import { useConsent } from "@/lib/useConsent";
 import { usePreferences } from "@/lib/preferences";
 import { useListener, useSpeaker } from "@/lib/speech";
 import { bcp47 } from "@/lib/languages";
 
 export default function VoiceAssistant() {
-  const { client } = useClientData();
+  const [client, setClient] = useState(null);
   const { prefs } = usePreferences();
   const { has, loading } = useConsent();
   const audioAllowed = has("audio");
@@ -19,6 +19,18 @@ export default function VoiceAssistant() {
   const [exchange, setExchange] = useState(null);
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    loadCurrentClient()
+      .then((record) => {
+        if (active) setClient(record);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const answer = async (question) => {
     if (!client || !question.trim() || pending) return;

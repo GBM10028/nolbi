@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Loader2, ShieldCheck } from "lucide-react";
 import AppNav from "@/components/AppNav";
 import { base44 } from "@/api/base44Client";
+import { invalidateCurrentClient } from "@/lib/currentClient";
 import { LANGUAGES } from "@/lib/languages";
 import { useClientData } from "@/lib/useClientData";
 
@@ -105,6 +106,7 @@ function ProfilePage() {
     delete payload.updated_date;
     if (client?.id) await base44.entities.Client.update(client.id, payload);
     else await base44.entities.Client.create(payload);
+    invalidateCurrentClient();
     await reload();
     setSaving(false);
     setSaved(true);
@@ -117,6 +119,7 @@ function ProfilePage() {
       approved_by: "RN review",
       approved_at: new Date().toISOString(),
     });
+    invalidateCurrentClient();
     await reload();
     setForm((current) => ({ ...current, status: "approved" }));
   };

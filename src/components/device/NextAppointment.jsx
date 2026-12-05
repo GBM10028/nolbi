@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Loader2, Volume2, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { loadCurrentClient } from "@/lib/currentClient";
 import { translateTurn } from "@/lib/server-fns";
 import { todayKey } from "@/lib/useClientData";
 import { readCache, writeCache } from "@/lib/offline";
@@ -57,8 +58,7 @@ export default function NextAppointment() {
 
     let active = true;
     (async () => {
-      const clients = await base44.entities.Client.list({ sort: "-created_date", limit: 1 });
-      const client = clients.items?.[0];
+      const client = await loadCurrentClient();
       if (!client || !active) return;
       const page = await base44.entities.Appointment.filter(
         { client_id: client.id },

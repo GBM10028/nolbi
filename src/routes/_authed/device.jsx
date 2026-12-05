@@ -9,7 +9,7 @@ import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
 import TvDisplay from "@/components/device/TvDisplay";
 import VoiceAssistant from "@/components/device/VoiceAssistant";
-import { base44 } from "@/api/base44Client";
+import { loadCurrentClient } from "@/lib/currentClient";
 import { translateTurn } from "@/lib/server-fns";
 import { useConsent } from "@/lib/useConsent";
 import { useConnection } from "@/lib/useConnection";
@@ -41,11 +41,8 @@ function DeviceScreen() {
   const [clientName, setClientName] = useState("");
 
   useEffect(() => {
-    base44.entities.Client.list({ sort: "-created_date", limit: 1 })
-      .then((page) => {
-        const client = page.items?.[0];
-        setClientName(client ? client.preferred_name || client.first_name || "" : "");
-      })
+    loadCurrentClient()
+      .then((client) => setClientName(client ? client.preferred_name || client.first_name || "" : ""))
       .catch(() => {});
   }, []);
 

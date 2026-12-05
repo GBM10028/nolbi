@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { loadCurrentClient } from "@/lib/currentClient";
 
 export const CONSENT_KINDS = [
   { value: "audio", label: "Audio and voice", detail: "Speech is listened to and translated during a conversation." },
@@ -7,39 +8,58 @@ export const CONSENT_KINDS = [
   { value: "data", label: "Care data and notes", detail: "Profile, care plan and visit notes are stored for the care team." },
 ];
 
+const TTL = 60 * 1000;
+
+let cached = null; // { clientId, at, records }
+let inFlight = null; // { clientId, promise }
+
+function readConsent(clientId) {
+  if (cached && cached.clientId === clientId && Date.now() - cached.at < TTL) {
+    return Promise.resolve(cached.records);
+  }
+  if (inFlight && inFlight.clientId === clientId) return inFlight.promise;
+
+  const promise = base44.entities.ConsentRecord.filter(
+    { client_id: clientId },
+    { sort: "-created_date", limit: 50 },
+  )
+    .then((page) => {
+      const records = page.items || [];
+      cached = { clientId, at: Date.now(), records };
+      return records;
+    })
+    .finally(() => {
+      if (inFlight && inFlight.promise === promise) inFlight = null;
+    });
+
+  inFlight = { clientId, promise };
+  return promise;
+}
+
 /**
  * Consent for this app's single client. Everything that records or stores
  * something the client is entitled to approve waits on these records.
+ * The records are shared between the screens showing them, so one visit
+ * does not read them once per card.
  */
 export function useConsent() {
-  const clientIdRef = useRef("");
   const [clientId, setClientId] = useState("");
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    const fetchRecords = async () => {
-      if (!clientIdRef.current) {
-        const clients = await base44.entities.Client.list({ sort: "-created_date", limit: 1 });
-        clientIdRef.current = clients.items?.[0]?.id || "";
-        setClientId(clientIdRef.current);
-      }
-      if (!clientIdRef.current) return [];
-      const page = await base44.entities.ConsentRecord.filter(
-        { client_id: clientIdRef.current },
-        { sort: "-created_date", limit: 50 },
-      );
-      return page.items || [];
-    };
-
-    let items = await fetchRecords();
-    // A slow or just-changed connection can answer before a record is readable.
-    if (items.length === 0) {
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      items = await fetchRecords();
+  const load = useCallback(async ({ force = false } = {}) => {
+    const client = await loadCurrentClient();
+    setClientId(client?.id || "");
+    if (!client) {
+      setRecords([]);
+      setLoading(false);
+      return [];
     }
+    if (force) cached = null;
+    const items = await readConsent(client.id);
     setRecords(items);
     setLoading(false);
+    return items;
   }, []);
 
   useEffect(() => {
@@ -48,5 +68,5 @@ export function useConsent() {
 
   const has = useCallback((kind) => records.some((record) => record.kind === kind), [records]);
 
-  return { clientId, records, has, loading, reload: load };
+  return { clientId, records, has, loading, reload: () => load({ force: true }) };
 }
