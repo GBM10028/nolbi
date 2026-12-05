@@ -1,10 +1,11 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Mic, ClipboardList, UserRound, Lock } from "lucide-react";
+import { Mic, ClipboardList, UserRound, Lock, MonitorPlay } from "lucide-react";
 
 const LINKS = [
   { to: "/device", label: "Talk", icon: Mic },
   { to: "/caregiver", label: "Caregiver", icon: Lock },
   { to: "/plan", label: "Care plan", icon: ClipboardList },
+  { to: "/devices", label: "Devices", icon: MonitorPlay },
   { to: "/profile", label: "Profile", icon: UserRound },
 ];
 

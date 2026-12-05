@@ -140,6 +140,63 @@ export const draftCarePlan = createServerFn({ method: "POST" })
     return { tasks };
   });
 
+const ScanInput = z.object({
+  file_uri: z.string().min(4).max(600),
+  room: z.string().max(60).optional(),
+});
+
+/**
+ * Look at one photo of a room and return hazards only.
+ * The photo is passed straight through for analysis — it is never stored.
+ */
+export const scanEnvironment = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(ScanInput)
+  .handler(async ({ data, context }) => {
+    const result = await context.getBase44().asServiceRole.integrations.Core.InvokeLLM({
+      prompt: [
+        "You are reviewing one photo of a room used by an older adult, sent from their handheld device.",
+        `Room: ${data.room || "unspecified"}.`,
+        "List only what you can actually see that could cause a fall, a scald, a medication mix-up, or that makes the room hard to use for someone with hearing or vision loss.",
+        "Never describe or identify people. Never guess at a diagnosis. Never comment on cleanliness or on the person.",
+        "Each finding needs: label (what you see, under 8 words), severity (low, medium or high), action (one plain instruction, under 20 words).",
+        "If the room looks safe, return no findings and say so in the summary.",
+        "summary: one short sentence for the caregiver.",
+      ].join("\n"),
+      file_urls: [data.file_uri],
+      response_json_schema: {
+        type: "object",
+        properties: {
+          summary: { type: "string" },
+          findings: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                label: { type: "string" },
+                severity: { type: "string", enum: ["low", "medium", "high"] },
+                action: { type: "string" },
+              },
+              required: ["label", "severity", "action"],
+            },
+          },
+        },
+        required: ["summary", "findings"],
+      },
+    });
+
+    const findings = (Array.isArray(result?.findings) ? result.findings : [])
+      .slice(0, 10)
+      .map((item) => ({
+        label: String(item?.label || "").slice(0, 120),
+        severity: ["low", "medium", "high"].includes(item?.severity) ? item.severity : "medium",
+        action: String(item?.action || "").slice(0, 200),
+      }))
+      .filter((item) => item.label);
+
+    return { summary: String(result?.summary || ""), findings };
+  });
+
 const StrategyInput = z.object({
   profile: z.string().min(1).max(4000),
   progress: z.string().max(2000),

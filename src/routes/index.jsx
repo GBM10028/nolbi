@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import AdaptiveCare from "@/components/landing/AdaptiveCare";
 import DevicePreview from "@/components/landing/DevicePreview";
+import RoomReady from "@/components/landing/RoomReady";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -98,6 +99,7 @@ function LandingPage() {
             <a href="#client" className="transition-colors hover:text-foreground">For the client</a>
             <a href="#caregiver" className="transition-colors hover:text-foreground">For the caregiver</a>
             <a href="#care-plan" className="transition-colors hover:text-foreground">Care plan</a>
+            <a href="#room" className="transition-colors hover:text-foreground">In the room</a>
             <a href="#pilot" className="transition-colors hover:text-foreground">Pilot</a>
           </nav>
           <Link
@@ -202,6 +204,8 @@ function LandingPage() {
       </section>
 
       <AdaptiveCare />
+
+      <RoomReady />
 
       <section id="how" className="mx-auto max-w-6xl px-5 py-16 md:py-20">
         <div className="grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:items-start">

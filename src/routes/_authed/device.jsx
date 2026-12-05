@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Loader2, Lock, Mic, RotateCcw, Square, Type, X } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, Mic, Monitor, RotateCcw, Square, Type, X } from "lucide-react";
 import DeviceSettings from "@/components/device/DeviceSettings";
 import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
+import TvDisplay from "@/components/device/TvDisplay";
 import { translateTurn } from "@/lib/server-fns";
 import { usePreferences } from "@/lib/preferences";
 import { useListener, useSpeaker } from "@/lib/speech";
 import { bcp47, languageNative } from "@/lib/languages";
 
 export const Route = createFileRoute("/_authed/device")({
+  validateSearch: (search) => (search.tv === true || search.tv === "1" || search.tv === "true" ? { tv: true } : {}),
   head: () => ({ meta: [{ title: "Conversation — NOLBI" }] }),
   component: DeviceScreen,
 });
@@ -19,6 +21,8 @@ let turnId = 0;
 
 function DeviceScreen() {
   const { prefs } = usePreferences();
+  const search = Route.useSearch();
+  const [tvOpen, setTvOpen] = useState(Boolean(search.tv));
   const [turns, setTurns] = useState([]);
   const [interim, setInterim] = useState("");
   const [speaker, setSpeaker] = useState("caregiver");
@@ -112,6 +116,14 @@ function DeviceScreen() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTvOpen(true)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            aria-label="Show the words on the TV"
+          >
+            <Monitor className="h-5 w-5" />
+          </button>
           <Link
             to="/caregiver"
             className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
@@ -257,6 +269,14 @@ function DeviceScreen() {
           ) : null}
         </div>
       </div>
+
+      {tvOpen ? (
+        <TvDisplay
+          turn={latest}
+          onClose={() => setTvOpen(false)}
+          onSpeak={(turn) => speak(turn.translated || turn.original, turn.lang)}
+        />
+      ) : null}
     </div>
   );
 }
