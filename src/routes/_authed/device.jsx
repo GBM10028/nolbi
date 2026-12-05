@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Loader2, Lock, Mic, Monitor, RotateCcw, Square, Type, X } from "lucide-react";
@@ -9,6 +9,7 @@ import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
 import TvDisplay from "@/components/device/TvDisplay";
 import VoiceAssistant from "@/components/device/VoiceAssistant";
+import { base44 } from "@/api/base44Client";
 import { translateTurn } from "@/lib/server-fns";
 import { useConsent } from "@/lib/useConsent";
 import { useConnection } from "@/lib/useConnection";
@@ -37,6 +38,16 @@ function DeviceScreen() {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [clientName, setClientName] = useState("");
+
+  useEffect(() => {
+    base44.entities.Client.list({ sort: "-created_date", limit: 1 })
+      .then((page) => {
+        const client = page.items?.[0];
+        setClientName(client ? client.preferred_name || client.first_name || "" : "");
+      })
+      .catch(() => {});
+  }, []);
 
   const translate = useServerFn(translateTurn);
   const { speak } = useSpeaker({ rate: prefs.speechRate });
@@ -136,14 +147,14 @@ function DeviceScreen() {
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur">
         <div className="flex items-center gap-3">
           <Link
-            to="/"
+            to="/home"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-secondary"
             aria-label="Back to home"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <p className="text-sm font-semibold leading-tight">Rosa M.</p>
+            <p className="text-sm font-semibold leading-tight">{clientName || "Client"}</p>
             <p className="text-xs text-muted-foreground">
               {languageNative(prefs.clientLang)} · {languageNative(prefs.caregiverLang)}
             </p>
