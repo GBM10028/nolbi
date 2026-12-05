@@ -1,0 +1,59 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{message}}</mj-title>
+    <mj-preview>A visit is coming up. Here is what has to be ready.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="'Public Sans', Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#000000" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#864228" color="#fbf8f4" border-radius="4px" font-weight="700" inner-padding="14px 28px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f7f9">
+    <mj-section background-color="#864228" padding="20px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6b14759ca7b9ce5eece5ccb1/3ef0615fb3a1551ca9f1571150958ccf_logo.png" alt="BridgeCare" width="40px" align="left" padding="0" />
+        <mj-text color="#fbf8f4" font-size="16px" font-weight="700" padding="8px 0 0 0">BridgeCare</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="36px 36px 8px">
+      <mj-column>
+        <mj-text font-size="26px" font-weight="700" line-height="1.2" padding="0">A visit is coming up</mj-text>
+        <mj-text color="#6b7280" padding="8px 0 0 0">
+          For {{client_name}}: {{message}}.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="16px 36px">
+      <mj-column>
+        <mj-table>
+          <tr>
+            <td style="padding:6px 0;color:#6b7280;font-size:14px;width:140px;">Visit date</td>
+            <td style="padding:6px 0;font-size:15px;font-weight:700;">{{appointment_date}}</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td>
+            <td style="padding:6px 0;font-size:15px;font-weight:700;">{{appointment_time}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="8px 36px 32px">
+      <mj-column>
+        <mj-button href="https://heavenly-bridge-care-connect.base44.app/caregiver">Open the prep list</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#ffffff" padding="24px 36px">
+      <mj-column>
+        <mj-text color="#6b7280" font-size="12px" line-height="1.6" padding="0">
+          You are getting this because you are the caregiver on this care plan. The prep list and the ride are on the
+          appointment in BridgeCare.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

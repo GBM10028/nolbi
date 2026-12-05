@@ -1,0 +1,95 @@
+{
+  "name": "AppointmentReminder",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "appointment_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "What the visit is for"
+    },
+    "message": {
+      "type": "string",
+      "description": "The reminder the caregiver reads, in plain words"
+    },
+    "appointment_date": {
+      "type": "string",
+      "description": "Visit day, YYYY-MM-DD"
+    },
+    "appointment_time": {
+      "type": "string"
+    },
+    "lead": {
+      "type": "string",
+      "enum": [
+        "day_before",
+        "same_day"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue"
+      ],
+      "description": "When the reminder fires relative to the visit"
+    },
+    "due_at": {
+      "type": "string",
+      "description": "Local instant the reminder became due"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "dismissed"
+      ],
+      "default": "pending",
+      "enumColors": [
+        "yellow",
+        "gray"
+      ]
+    }
+  },
+  "required": [
+    "title",
+    "due_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -378,3 +378,31 @@ export const listCareChanges = createServerFn({ method: "POST" })
     items.sort((a, b) => (a.at < b.at ? 1 : -1));
     return { items };
   });
+
+const RemindersInput = z.object({ client_id: z.string().min(1).max(80) });
+
+/** Pending appointment reminders for one client, for a caller allowed to see that client. */
+export const listPendingReminders = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(RemindersInput)
+  .handler(async ({ data, context }) => {
+    await context.getBase44().entities.Client.get(data.client_id);
+    const page = await context
+      .getBase44()
+      .asServiceRole.entities.AppointmentReminder.filter(
+        { client_id: data.client_id, status: "pending" },
+        { sort: "due_at", limit: 10 },
+      );
+    return page.items || [];
+  });
+
+export const dismissReminder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(RemindersInput.extend({ id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    await context.getBase44().entities.Client.get(data.client_id);
+    await context
+      .getBase44()
+      .asServiceRole.entities.AppointmentReminder.update(data.id, { status: "dismissed" });
+    return { ok: true };
+  });

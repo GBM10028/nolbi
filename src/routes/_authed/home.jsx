@@ -6,6 +6,7 @@ import PinGate from "@/components/caregiver/PinGate";
 import TasksMetric from "@/components/caregiver/TasksMetric";
 import AppointmentMetric from "@/components/caregiver/AppointmentMetric";
 import ChangesMetric from "@/components/caregiver/ChangesMetric";
+import ReminderCard from "@/components/caregiver/ReminderCard";
 import { useClientData } from "@/lib/useClientData";
 import { useOfflineSync } from "@/lib/useOfflineSync";
 
@@ -72,6 +73,7 @@ function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-3xl space-y-3 px-4 py-5">
+        <ReminderCard clientId={client.id} />
         <TasksMetric tasks={tasks} />
         <AppointmentMetric clientId={client.id} />
         <ChangesMetric />

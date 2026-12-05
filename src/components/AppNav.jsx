@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Home, Mic, ClipboardList, UserRound, Lock, MonitorPlay } from "lucide-react";
+import { Home, Mic, ClipboardList, UserRound, Lock, MonitorPlay, CalendarDays } from "lucide-react";
 import UpdateBell from "@/components/updates/UpdateBell";
 
 const LINKS = [
@@ -7,6 +7,7 @@ const LINKS = [
   { to: "/device", label: "Talk", icon: Mic },
   { to: "/caregiver", label: "Caregiver", icon: Lock },
   { to: "/plan", label: "Care plan", icon: ClipboardList },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/devices", label: "Devices", icon: MonitorPlay },
   { to: "/profile", label: "Profile", icon: UserRound },
 ];
