@@ -1,0 +1,33 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { Mic, ClipboardList, UserRound, Lock } from "lucide-react";
+
+const LINKS = [
+  { to: "/device", label: "Talk", icon: Mic },
+  { to: "/caregiver", label: "Caregiver", icon: Lock },
+  { to: "/plan", label: "Care plan", icon: ClipboardList },
+  { to: "/profile", label: "Profile", icon: UserRound },
+];
+
+export default function AppNav() {
+  const { pathname } = useLocation();
+
+  return (
+    <nav className="flex gap-1.5 overflow-x-auto">
+      {LINKS.map(({ to, label, icon: Icon }) => {
+        const active = pathname === to;
+        return (
+          <Link
+            key={to}
+            to={to}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
+              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

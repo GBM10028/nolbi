@@ -1,0 +1,101 @@
+{
+  "name": "VisitNote",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "caregiver_name": {
+      "type": "string"
+    },
+    "visit_date": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "tasks_done": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "concerns": {
+      "type": "string"
+    },
+    "mood": {
+      "type": "string"
+    },
+    "changes": {
+      "type": "string"
+    },
+    "follow_up": {
+      "type": "string"
+    },
+    "transcript": {
+      "type": "string",
+      "description": "Conversation captured during the visit, reviewed before saving"
+    },
+    "interpreter_needed": {
+      "type": "boolean",
+      "default": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "submitted",
+        "approved"
+      ],
+      "default": "draft",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "approved_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "visit_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

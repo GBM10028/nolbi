@@ -1,0 +1,142 @@
+{
+  "name": "Client",
+  "type": "object",
+  "properties": {
+    "first_name": {
+      "type": "string",
+      "description": "Given name"
+    },
+    "preferred_name": {
+      "type": "string",
+      "description": "What the client wants to be called"
+    },
+    "age": {
+      "type": "number"
+    },
+    "language": {
+      "type": "string",
+      "default": "es",
+      "description": "Client's preferred language code"
+    },
+    "caregiver_language": {
+      "type": "string",
+      "default": "en"
+    },
+    "output_mode": {
+      "type": "string",
+      "enum": [
+        "read",
+        "listen",
+        "both"
+      ],
+      "default": "both",
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ]
+    },
+    "hearing_notes": {
+      "type": "string",
+      "description": "Hearing loss level and amplification setup"
+    },
+    "literacy_notes": {
+      "type": "string"
+    },
+    "living_situation": {
+      "type": "string"
+    },
+    "family": {
+      "type": "string"
+    },
+    "culture": {
+      "type": "string"
+    },
+    "faith": {
+      "type": "string"
+    },
+    "diet": {
+      "type": "string"
+    },
+    "hobbies": {
+      "type": "string"
+    },
+    "life_story": {
+      "type": "string"
+    },
+    "diagnoses": {
+      "type": "string"
+    },
+    "allergies": {
+      "type": "string"
+    },
+    "mobility": {
+      "type": "string"
+    },
+    "psych_notes": {
+      "type": "string",
+      "description": "Screening results \u2014 licensed clinician interprets only"
+    },
+    "emergency_contact": {
+      "type": "string"
+    },
+    "healthcare_proxy": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved"
+      ],
+      "default": "draft",
+      "enumColors": [
+        "yellow",
+        "green"
+      ]
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "first_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
