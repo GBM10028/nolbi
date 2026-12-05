@@ -85,7 +85,11 @@ function CaregiverPage() {
             Medications
           </h2>
           {!canProvideMeds ? (
-            <MedicationReminders meds={meds} />
+            <MedicationReminders
+              meds={meds}
+              clientId={client.id}
+              caregiverName={user?.full_name || user?.email || "Caregiver"}
+            />
           ) : meds.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No medications recorded yet.</p>
           ) : (

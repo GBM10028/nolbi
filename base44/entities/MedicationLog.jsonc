@@ -1,0 +1,85 @@
+{
+  "name": "MedicationLog",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "medication_id": {
+      "type": "string"
+    },
+    "medication_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "description": "Day the observation is for, YYYY-MM-DD"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "taken",
+        "not_taken"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ],
+      "default": "taken",
+      "description": "Whether the caregiver saw the medication taken"
+    },
+    "noted_by": {
+      "type": "string"
+    },
+    "noted_at": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
