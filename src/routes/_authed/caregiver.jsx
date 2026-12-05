@@ -5,6 +5,7 @@ import AppNav from "@/components/AppNav";
 import PinGate from "@/components/caregiver/PinGate";
 import RapportCard from "@/components/caregiver/RapportCard";
 import TodayTasks from "@/components/caregiver/TodayTasks";
+import AppointmentReminders from "@/components/caregiver/AppointmentReminders";
 import VisitNotes from "@/components/caregiver/VisitNotes";
 import MedicationAccessCard from "@/components/caregiver/MedicationAccessCard";
 import MedicationReminders from "@/components/caregiver/MedicationReminders";
@@ -75,6 +76,7 @@ function CaregiverPage() {
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
         <ChangeNotice />
         <TodayTasks tasks={tasks} reload={reload} reminderOnly={!canProvideMeds} />
+        <AppointmentReminders clientId={client.id} />
         <RapportCard client={client} />
 
         <MedicationAccessCard />

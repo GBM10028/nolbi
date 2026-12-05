@@ -1,0 +1,116 @@
+{
+  "name": "Appointment",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "What the visit is for, e.g. Cardiology follow-up"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "description": "Appointment day, YYYY-MM-DD"
+    },
+    "time": {
+      "type": "string",
+      "description": "Time of day in plain words, e.g. 10:30 AM"
+    },
+    "location": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "medical",
+        "dental",
+        "lab",
+        "therapy",
+        "other"
+      ],
+      "default": "medical",
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "green",
+        "gray"
+      ]
+    },
+    "transport": {
+      "type": "string",
+      "description": "Who is driving or which ride is booked"
+    },
+    "prep": {
+      "type": "array",
+      "description": "What has to be ready before the visit",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "label"
+        ]
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
