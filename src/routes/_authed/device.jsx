@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Loader2, Lock, Mic, Monitor, RotateCcw, Square, Type, X } from "lucide-react";
 import ConnectionNotice from "@/components/device/ConnectionNotice";
 import DeviceSettings from "@/components/device/DeviceSettings";
+import NextAppointment from "@/components/device/NextAppointment";
 import QuickPhrases from "@/components/device/QuickPhrases";
 import TurnCard from "@/components/device/TurnCard";
 import TvDisplay from "@/components/device/TvDisplay";
@@ -168,6 +169,8 @@ function DeviceScreen() {
       <ConnectionNotice offline={offline} weak={weak} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-3 px-4 py-5 pb-44">
+        <NextAppointment />
+
         {turns.length === 0 && !interim ? (
           <div className="mt-14 text-center">
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-foreground">
