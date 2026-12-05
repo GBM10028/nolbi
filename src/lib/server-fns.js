@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { buildReport, monthRange } from "@/lib/reports";
 
 const TranslateInput = z.object({
   text: z.string().min(1).max(1200),
@@ -525,5 +526,84 @@ export const askAboutClient = createServerFn({ method: "POST" })
         "I don't have that recorded. Ask the care team to add it to the plan.",
       source: String(result?.source || "").trim().slice(0, 120),
       needs_clinician: Boolean(result?.needs_clinician),
+    };
+  });
+
+const MonthInput = z.object({
+  client_id: z.string().min(1).max(80),
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+});
+
+async function loadMonthRecords(db, clientId, month) {
+  const { start, end } = monthRange(month);
+  const [notes, tasks, logs, appointments, strategies] = await Promise.all([
+    db.entities.VisitNote.filter(
+      { client_id: clientId, visit_date: { $gte: start, $lte: end } },
+      { sort: "-visit_date", limit: 60 },
+    ),
+    db.entities.CareTask.filter({ client_id: clientId }, { sort: "created_date", limit: 100 }),
+    db.entities.MedicationLog.filter({ client_id: clientId, date: { $gte: start, $lte: end } }, { limit: 200 }),
+    db.entities.Appointment.filter(
+      { client_id: clientId, date: { $gte: start, $lte: end } },
+      { sort: "date", limit: 40 },
+    ),
+    db.entities.CareStrategy.filter({ client_id: clientId }, { sort: "-created_date", limit: 1 }),
+  ]);
+  return {
+    notes: notes.items || [],
+    tasks: tasks.items || [],
+    logs: logs.items || [],
+    appointments: appointments.items || [],
+    strategy: strategies.items?.[0],
+  };
+}
+
+/** One month of a client's care, assembled for the caregiver, family and PCP. */
+export const buildMonthlyReport = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(MonthInput)
+  .handler(async ({ data, context }) => {
+    const db = context.getBase44();
+    const client = await db.entities.Client.get(data.client_id);
+    const records = await loadMonthRecords(db, client.id, data.month);
+    return buildReport({ client, month: data.month, ...records });
+  });
+
+/** A read-only link to one month's report that a family member or the PCP can open. */
+export const createReportShare = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(MonthInput)
+  .handler(async ({ data, context }) => {
+    const db = context.getBase44();
+    await db.entities.Client.get(data.client_id);
+    const token = crypto.randomUUID().replace(/-/g, "");
+    const expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    await db.entities.ReportShare.create({
+      client_id: data.client_id,
+      month: data.month,
+      token,
+      expires_at,
+    });
+    return { token, expires_at };
+  });
+
+/** Reads a shared report from its token. Deliberately public: the token is the credential. */
+export const readSharedReport = createServerFn({ method: "POST" })
+  .validator(z.object({ token: z.string().min(16).max(64) }))
+  .handler(async ({ data, context }) => {
+    const db = context.getBase44().asServiceRole;
+    const shares = await db.entities.ReportShare.filter({ token: data.token }, { limit: 1 });
+    const share = shares.items?.[0];
+    if (!share) return { status: "missing" };
+    if (new Date(share.expires_at).getTime() < Date.now()) return { status: "expired" };
+
+    const client = await db.entities.Client.get(share.client_id).catch(() => null);
+    if (!client) return { status: "missing" };
+
+    const records = await loadMonthRecords(db, share.client_id, share.month);
+    return {
+      status: "ok",
+      expiresAt: share.expires_at,
+      report: buildReport({ client, month: share.month, ...records }),
     };
   });

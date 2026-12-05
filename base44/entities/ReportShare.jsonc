@@ -1,0 +1,72 @@
+{
+  "name": "ReportShare",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "month": {
+      "type": "string",
+      "description": "Report month, YYYY-MM"
+    },
+    "token": {
+      "type": "string",
+      "description": "Random token in the read-only link"
+    },
+    "expires_at": {
+      "type": "string",
+      "description": "Instant the link stops working"
+    },
+    "shared_with": {
+      "type": "string",
+      "description": "Who the caregiver sent it to, e.g. daughter or PCP"
+    }
+  },
+  "required": [
+    "client_id",
+    "month",
+    "token",
+    "expires_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
