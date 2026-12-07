@@ -3,9 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2, Smartphone, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { draftCommunicationStrategy } from "@/lib/server-fns";
+import { approveCareStrategy } from "@/lib/approvals";
 import { progressSentence, summariseProgress } from "@/lib/progress";
 import { usePreferences } from "@/lib/preferences";
-import { useAuth } from "@/lib/AuthContext";
 
 const MODE_LABEL = { read: "Read only", listen: "Listen only", both: "Read and listen" };
 
@@ -31,8 +31,8 @@ function profileText(client) {
 
 export default function StrategyCard({ client, tasks, strategies = [], reload }) {
   const draftStrategy = useServerFn(draftCommunicationStrategy);
+  const approveOnServer = useServerFn(approveCareStrategy);
   const { setPref } = usePreferences();
-  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [applied, setApplied] = useState(false);
@@ -76,11 +76,13 @@ export default function StrategyCard({ client, tasks, strategies = [], reload })
   };
 
   const approve = async () => {
-    await base44.entities.CareStrategy.update(latest.id, {
-      status: "approved",
-      approved_by: user?.full_name || user?.email || "Caregiver",
-    });
-    await reload();
+    setError("");
+    try {
+      await approveOnServer({ data: { id: latest.id } });
+      await reload();
+    } catch {
+      setError("That approval didn't go through. Only an authorized reviewer can approve the strategy.");
+    }
   };
 
   const applyToDevice = () => {

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Check, Loader2, ShieldCheck } from "lucide-react";
 import AppNav from "@/components/AppNav";
 import { base44 } from "@/api/base44Client";
+import { approveClientProfile } from "@/lib/approvals";
 import { invalidateCurrentClient } from "@/lib/currentClient";
 import { LANGUAGES } from "@/lib/languages";
 import { useClientData } from "@/lib/useClientData";
@@ -68,6 +70,8 @@ function ProfilePage() {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const approveOnServer = useServerFn(approveClientProfile);
 
   useEffect(() => {
     if (loading || form) return;
@@ -104,8 +108,12 @@ function ProfilePage() {
     delete payload.created_by_id;
     delete payload.created_date;
     delete payload.updated_date;
+    // Approval is a server decision, never carried in from the form.
+    delete payload.status;
+    delete payload.approved_by;
+    delete payload.approved_at;
     if (client?.id) await base44.entities.Client.update(client.id, payload);
-    else await base44.entities.Client.create(payload);
+    else await base44.entities.Client.create({ ...payload, status: "draft" });
     invalidateCurrentClient();
     await reload();
     setSaving(false);
@@ -114,14 +122,15 @@ function ProfilePage() {
 
   const approve = async () => {
     if (!client?.id) return;
-    await base44.entities.Client.update(client.id, {
-      status: "approved",
-      approved_by: "RN review",
-      approved_at: new Date().toISOString(),
-    });
-    invalidateCurrentClient();
-    await reload();
-    setForm((current) => ({ ...current, status: "approved" }));
+    setError("");
+    try {
+      const result = await approveOnServer({ data: { id: client.id } });
+      invalidateCurrentClient();
+      await reload();
+      setForm((current) => ({ ...current, status: "approved", approved_at: result?.approved_at }));
+    } catch {
+      setError("That approval didn't go through. Only an authorized reviewer can approve the profile.");
+    }
   };
 
   return (
@@ -249,6 +258,7 @@ function ProfilePage() {
               Approved {new Date(form.approved_at).toLocaleDateString("en-US")} · {form.approved_by}
             </p>
           ) : null}
+          {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
           <button
             type="button"
             onClick={approve}

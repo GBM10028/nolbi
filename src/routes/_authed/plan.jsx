@@ -7,6 +7,7 @@ import ProgressPanel from "@/components/caregiver/ProgressPanel";
 import StrategyCard from "@/components/caregiver/StrategyCard";
 import { base44 } from "@/api/base44Client";
 import { draftCarePlan } from "@/lib/server-fns";
+import { approveCareTask, approveMedication } from "@/lib/approvals";
 import { useClientData } from "@/lib/useClientData";
 import { useMedicationAccess } from "@/lib/useMedicationAccess";
 import MedicationLimitNotice from "@/components/caregiver/MedicationLimitNotice";
@@ -54,6 +55,8 @@ function PlanPage() {
   const [error, setError] = useState("");
 
   const draftPlan = useServerFn(draftCarePlan);
+  const approveTaskOnServer = useServerFn(approveCareTask);
+  const approveMedOnServer = useServerFn(approveMedication);
 
   if (loading) {
     return (
@@ -104,8 +107,13 @@ function PlanPage() {
   };
 
   const approveTask = async (task) => {
-    await base44.entities.CareTask.update(task.id, { status: "approved" });
-    await reload();
+    setError("");
+    try {
+      await approveTaskOnServer({ data: { id: task.id } });
+      await reload();
+    } catch {
+      setError("That approval didn't go through. Only an authorized reviewer can approve care plan items.");
+    }
   };
 
   const removeTask = async (task) => {
@@ -127,8 +135,13 @@ function PlanPage() {
   };
 
   const approveMed = async (med) => {
-    await base44.entities.Medication.update(med.id, { status: "approved" });
-    await reload();
+    setError("");
+    try {
+      await approveMedOnServer({ data: { id: med.id } });
+      await reload();
+    } catch {
+      setError("That approval didn't go through. Only a medication-authorized caregiver or the RN can approve it.");
+    }
   };
 
   const addMed = async () => {
